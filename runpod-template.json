@@ -2,7 +2,7 @@
   "name": "CorridorKey 2.0 - Batch Green Screen Keying",
   "category": "NVIDIA",
   "allowedCudaVersions": ["12.8", "12.9", "13.0", "13.1", "13.2", "13.3", "13.4"],
-  "image": "ggkieran/corridorkey-runpod:1.0.0",
+  "image": "ggkieran/corridorkey-runpod:1.1.0",
   "cmd": [
     "python",
     "-I",
@@ -18,7 +18,8 @@
     "CK_WORKER_INPUT_DIR": "input",
     "CK_WORKER_OUTPUT_DIR": "output",
     "CK_HINTS_MISSING": "native",
-    "CK_KEY_OUTPUTS": "alpha,fg",
+    "CK_KEY_OUTPUTS": "cutout,checker",
+    "CK_KEY_DESPILL_STRENGTH": "0.67",
     "CK_KEY_OUTPUT_FORMAT": "video"
   },
   "startSsh": false,

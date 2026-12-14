@@ -50,6 +50,7 @@ jobs:
             version="${GITHUB_REF_NAME#v}"
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
             echo "release=$version" >> "$GITHUB_OUTPUT"
+            echo "stable=$image:latest" >> "$GITHUB_OUTPUT"
           else
             echo "release=main" >> "$GITHUB_OUTPUT"
           fi
@@ -67,6 +68,7 @@ jobs:
           tags: |
             ${{ steps.names.outputs.image }}:${{ steps.names.outputs.release }}
             ${{ steps.names.outputs.image }}:sha-${{ github.sha }}
+            ${{ steps.names.outputs.stable }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

@@ -23,17 +23,47 @@ Check the foreground choice, edges and transparency. Remove the frame limit when
 | Preview a private template | `python tools/runpod.py template` |
 | Preview a one-batch GPU Pod | `python tools/runpod.py batch --volume VOLUME_ID --hours 4` |
 | Preview a watcher with a time limit | `python tools/runpod.py watch --volume VOLUME_ID --hours 8` |
-| Use GHCR | Append `--image ghcr.io/bitshard/corridorkey-runpod:1.0.0` to the Runpod helper command |
+| Use GHCR | Append `--image ghcr.io/bitshard/corridorkey-runpod:1.1.0` to the Runpod helper command |
 
 Only `tools/runpod.py` contacts the Runpod control plane. It prints a preview until you add `--apply`. Batch and watch deploy directly from the template settings, so creating a saved template is optional. Use one Pod per volume. Both helper deployments ask Runpod to stop on process exit. A watcher normally runs until stopped. Time limits count from the API request and can interrupt work. Monitor the console for initialization failures and verify the final status before leaving a Pod unattended.
 
 In the console, selecting a network volume and an appropriate GPU is still required after selecting a saved template. A stopped Pod may have storage charges. Terminating it discards the container disk. Keep the network volume until you have verified your copies of the results.
+
+## Edges and transparency
+
+The 1.1 defaults also work on a running 1.0 Pod. Save these values in a shot's `corridorkey.toml`, merging existing keys. For a short trial uncomment the frame limit. Return to the full duration by removing the limit.
+
+```toml
+[key]
+outputs = ["cutout", "checker"]
+output_format = "video"
+despill_strength = 0.67
+cutout_linear = false
+# num_frames = 48
+```
+
+Use the checker MP4 to review the key. In an editor, interpret the ProRes 4444 MOV as **straight (unmatted)** and check it over both light and dark backgrounds. A player that ignores alpha can reveal colors in fully transparent areas.
+
+- **Green fringe with a good silhouette** · CorridorKey applies despill to `cutout` and `checker`. Its [green suppression formula](https://github.com/nikopueringer/CorridorKey2.0/blob/485f5e9ab759ead6138cc990776184b59d6ea971/corridorkey/runtime.py#L604-L614) balances excess green near two thirds strength. Higher values can introduce magenta. Lower the strength if genuine green details lose color. The operation affects the entire foreground. For blue screens, review the color separately.
+- **Holes or extra background** · Add `"alpha"` to the output list to inspect opacity. Check matte alignment and try `hint_quality = 0.75` for approximate hints. Despill changes RGB, leaving opacity intact.
+- **Raw passes** · Select `["alpha", "fg"]` for the previous separate grayscale and raw RGB previews. Neither MP4 embeds alpha. The `fg` pass skips despill.
+
+Starting in 1.1, add this section for a transparent web copy alongside the MOV. VP9 encoding takes extra CPU time, subsamples color to 4:2:0 and requires a player with VP9 alpha support. Keep the MOV for editing. WebM requires video output with `cutout` and `cutout_linear = false`. Disable WebM for EXRs.
+
+```toml
+[video]
+webm = true
+webm_crf = 18
+```
+
+**Upgrading** · A new worker version queues fresh renders for all visible shots and retains earlier versions. Check free space first. Existing Pods keep their original image and variables. On a new Pod, explicit volume and shot settings still win over template defaults. Remove old output overrides to adopt the new defaults.
 
 ## Matte matching
 
 | Source | Example companion | Use |
 | --- | --- | --- |
 | `input/A/take.mov` | `input/A/take_AlphaHint.mp4` | Full video |
+| `input/A/take.mov` | `input/A/AlphaHint/take.mp4` | Full video matched by stem (1.1+) |
 | `input/A/take.mov` | `input/A/take_AlphaHint/000001.png` and subsequent frames | Full sequence |
 | `input/A/take.mov` | `input/A/takeFrameHint.png` | First frame |
 | `input/A/take.mov` | `hints/A/take.png` | First frame, separate tree |
@@ -56,6 +86,7 @@ The settings file is optional. Put it at `/workspace/corridorkey.toml`. Every do
 | Example | Effect |
 | --- | --- |
 | `CK_KEY_OUTPUTS=alpha,cutout` | Matte plus transparent foreground |
+| `CK_VIDEO_WEBM=true` | Additional transparent VP9 WebM from the sRGB MOV |
 | `CK_KEY_OUTPUT_FORMAT=exr` | One linear sequence per selected output |
 | `CK_HINTS_MISSING=generate_first` | Generate guidance where missing |
 | `CK_KEY_DESPILL_STRENGTH=0.65` | Change checker and cutout despill |
@@ -96,12 +127,12 @@ docker run --rm -v "$PWD:/project:ro" corridorkey-runpod:local sh -c '/opt/ckpod
 
 The stock option is available when you cannot use a custom registry. Run `python tools/pack.py`, put `volume/corridorkey.pyz` at the volume root, and pass `--stock` to the deployment helper. The stock image installs additional Python dependencies on each new Pod. The custom image already includes them. The `prefetch` worker command can populate the volume cache without processing footage.
 
-The [workflow](.github/workflows/publish.yml) runs tests on main and pull requests. A version tag such as `v1.0.0` publishes a Linux amd64 image under the repository's GHCR namespace. Manual dispatch on a branch publishes `main`. Verify package visibility before anonymous use. Docker Hub is a separate mirror. With a public GHCR release and a signed-in Docker account, use [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane) to copy a version and compare both digests.
+The [workflow](.github/workflows/publish.yml) runs tests on main and pull requests. A version tag such as `v1.1.0` publishes a Linux amd64 image and updates the `latest` tag under the repository's GHCR namespace. Manual dispatch on a branch publishes `main`. Verify package visibility before anonymous use. Docker Hub is a separate mirror. With a public GHCR release and a signed-in Docker account, use [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane) to copy a version and compare both digests.
 
 ```sh
-crane copy --no-clobber ghcr.io/bitshard/corridorkey-runpod:1.0.0 ggkieran/corridorkey-runpod:1.0.0
-crane digest ghcr.io/bitshard/corridorkey-runpod:1.0.0
-crane digest ggkieran/corridorkey-runpod:1.0.0
+crane copy --no-clobber ghcr.io/bitshard/corridorkey-runpod:1.1.0 ggkieran/corridorkey-runpod:1.1.0
+crane digest ghcr.io/bitshard/corridorkey-runpod:1.1.0
+crane digest ggkieran/corridorkey-runpod:1.1.0
 ```
 
 Forks should change the image reference in `runpod-template.json` to their own registry. Keep API keys, registry credentials, models and customer footage out of the build context and repository.

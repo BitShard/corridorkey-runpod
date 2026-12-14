@@ -11,6 +11,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "src"))
 
 from ckpod.config import DEFAULTS, load
+from ckpod import VERSION
 from ckpod.discovery import discover
 from ckpod.engine import options
 from ckpod.worker import Worker, completed, read_json
@@ -60,6 +61,18 @@ class Tests(unittest.TestCase):
         self.assertEqual([(j.name, j.mode) for j in jobs],
                          [("s1/A.mov", "full"), ("s1/B.mkv", "first"), ("s2/A.mov", "native")])
 
+    def test_matching_matte_movies_in_subfolder(self):
+        for path in ("vid1/Input.mp4", "vid1/AlphaHint/input.mp4", "vid2/input.mp4",
+                     "vid2/AlphaHint/input.mp4", "vid2/other.mov"):
+            self.put("input/" + path)
+        a, b, c = self.jobs()
+        for job in (a, b):
+            self.assertEqual(job.mode, "full")
+            self.assertEqual(job.hint.path, job.source.path.parent / "AlphaHint/input.mp4")
+        self.assertEqual(c.mode, "native")
+        self.put("input/vid1/input_AlphaHint.mp4")
+        self.assertIn("Ambiguous", discover(self.root, load(self.root, {}))[1][0])
+
     def test_sequence_pair(self):
         for p in ("Input/02.EXR", "Input/01.exr", "AlphaHint/a.png", "AlphaHint/b.png"):
             self.put("input/project/" + p)
@@ -95,7 +108,10 @@ class Tests(unittest.TestCase):
         for bad in ('[key]\ncarry_hint="false"', '[key]\nunknown=5', '[key]\nhint_quality=1.2',
                     '[worker]\ninput_dir="../up"', '[worker]\noutput_dir="input/renders"',
                     '[key]\nhann_chunk=4\nhann_stride=5', '[key]\nmodel_scale=nan',
-                    '[key]\noutputs=[]', '[key]\noutputs=["wrong"]'):
+                    '[key]\noutputs=[]', '[key]\noutputs=["wrong"]', '[video]\nwebm_crf=64',
+                    '[video]\nwebm=true\n[key]\noutputs=["alpha"]',
+                    '[video]\nwebm=true\n[key]\ncutout_linear=true',
+                    '[video]\nwebm=true\n[key]\noutput_format="exr"'):
             self.put("corridorkey.toml", bad)
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 load(self.root, {})
@@ -175,6 +191,16 @@ class Tests(unittest.TestCase):
         self.assertNotIn("registry", public)
         self.assertFalse(json.loads(subprocess.check_output(tool + ["template"]))["public"])
         self.assertEqual(public["env"]["CK_ROOT"], "/workspace")
+        self.assertTrue(public["image"].endswith(":" + VERSION))
+        self.assertEqual(load(self.root, public["env"]), DEFAULTS)
+        self.assertEqual(DEFAULTS["key"]["outputs"], ["cutout", "checker"])
+        self.assertEqual(DEFAULTS["key"]["despill_strength"], 0.67)
+        self.assertFalse(DEFAULTS["video"]["webm"])
+        cfg = load(self.root, {"CK_VIDEO_WEBM": "true", "CK_VIDEO_WEBM_CRF": "20"})
+        self.assertTrue(cfg["video"]["webm"])
+        self.assertEqual(cfg["video"]["webm_crf"], 20)
+        self.assertNotIn("webm", options(cfg)[1])
+        self.assertNotIn("webm_crf", options(cfg)[1])
         self.assertIn("12.8", public["allowedCudaVersions"])
 
     def test_runpod_request(self):

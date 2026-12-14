@@ -14,6 +14,15 @@ Run a whole folder of green-screen or blue-screen shots on a single NVIDIA GPU. 
 4. Follow the container log and open `output/status.json` on the volume. Allow about 6 GB for the model cache on first use, plus room for renders.
 5. **Stop the Pod when your work is done.** The template keeps watching for uploads and bills while idle. Use a scheduled stop as a backstop.
 
+### What to open
+
+| Default file | Use |
+| --- | --- |
+| `*_cutout.mov` | ProRes 4444 with straight alpha. Import this master into your editor and place it over a background. |
+| `*_checker_comp_despill067.mp4` | Preview over a baked-in checkerboard. Open this in VLC to review edges. |
+
+Both outputs apply green despill at `0.67`. The master can be large. To add a smaller transparent VP9 WebM, set `webm = true` under `[video]` in the [settings file](volume/corridorkey.toml). See [edge checks and upgrades](GUIDE.md#edges-and-transparency) for a short test and settings for older Pods.
+
 ## Run a single batch from the command line
 
 1. Create a [Runpod network volume](https://docs.runpod.io/storage/network-volumes). Put your shots in `input/` at the volume root. Optionally copy [corridorkey.toml](volume/corridorkey.toml) beside it.
@@ -32,8 +41,8 @@ Use `watch` in place of `batch` to pick up new files and settings changes. These
 
 | Setting | Value |
 | --- | --- |
-| Docker Hub image | `ggkieran/corridorkey-runpod:1.0.0` |
-| GHCR image | `ghcr.io/bitshard/corridorkey-runpod:1.0.0` |
+| Docker Hub image | `ggkieran/corridorkey-runpod:1.1.0` |
+| GHCR image | `ghcr.io/bitshard/corridorkey-runpod:1.1.0` |
 | Container disk | 80 GB to start, more for long shots |
 | Container start command | Leave blank to use the image default |
 | Ports, SSH, Jupyter | None required |
@@ -71,6 +80,8 @@ The [template API](https://docs.runpod.io/api-reference-v2/templates/create-a-te
 
 Here `host` uses a video matte, `walk` uses a first-frame matte, `wide` keys automatically, and `reel-02` uses aligned frame sequences. A white matte selects foreground. Use constant-rate video and grayscale full mattes at the source frame rate. A first-frame image may also carry the matte in its alpha channel.
 
+You can also pair `input/vid1/Input.mp4` with `input/vid1/AlphaHint/input.mp4`. The filenames match case-insensitively by stem. Use only one matching matte video per shot.
+
 One folder of EXR, PNG, JPG or JPEG images represents one sequence, in filename order. Zero-pad frame numbers. Keep unrelated stills in separate folders. Video formats include MOV, MP4, MKV, MXF, WebM and AVI when the bundled OpenCV decoder supports the codec. Output contains no audio.
 
 ### Choose how to handle missing mattes
@@ -100,7 +111,7 @@ exr_dtype = "half"
 despill_strength = 0.65
 ```
 
-The default outputs are an alpha matte and foreground RGB in separate MP4s. Choose `cutout` for ProRes 4444 with alpha or straight RGBA EXRs. Add `checker` for a despilled review composite. For correct HDR output use linear EXR inputs, `frame_dir_linear = true` and `output_format = "exr"`. Convert camera log or managed color sources upstream.
+This example saves a matte and straight RGBA EXRs. For HDR use linear EXR inputs, `frame_dir_linear = true` and `output_format = "exr"`. Convert camera log or managed color sources upstream. Set `webm = false` under `[video]` if you enabled it globally.
 
 ## Find your results
 

@@ -12,17 +12,17 @@ DEFAULTS = {
                    input_dir="input", output_dir="output", hints_dir="hints", cache_dir=".corridorkey",
                    revision=""),
     "hints": dict(missing="native", enabled=True, generated_quality=0.75, keep_generated=True),
-    "key": dict(outputs=["alpha", "fg"], output_format="video", exr_dtype="half",
+    "key": dict(outputs=["cutout", "checker"], output_format="video", exr_dtype="half",
                 hint_quality=0.95, carry_hint_quality=0.95, carry_hint=True,
                 hann_chunk=0, hann_stride=0, low_vram=False, model_scale=1.0,
                 stage2_batch=1, frame_dir_linear=False, frame_dir_fps=24.0,
-                cutout_linear=False, despill_strength=0.5, num_frames=-1, start_mode="begin",
+                cutout_linear=False, despill_strength=0.67, num_frames=-1, start_mode="begin",
                 seed=0, linear_brightness=1.0, linear_contrast=1.0, linear_contrast_pivot=0.18,
                 low_vram_foundation_chunk=4, low_vram_mlp_chunk_tokens=65536,
                 low_vram_enc_frame_chunk=1, low_vram_swin_window_batch=16,
                 low_vram_full_attn_query_chunk_tokens=2048),
     "video": dict(codec="libx264", crf=12, preset="medium", threads=2, bitrate="",
-                  pix_fmt="yuv444p10le"),
+                  pix_fmt="yuv444p10le", webm=False, webm_crf=18),
 }
 CHOICES = dict(mode=("once", "watch"), missing=("native", "generate_first", "generate_full", "require"),
                output_format=("video", "exr"), exr_dtype=("half", "float"),
@@ -31,7 +31,7 @@ CHOICES = dict(mode=("once", "watch"), missing=("native", "generate_first", "gen
                preset="ultrafast superfast veryfast faster fast medium slow slower veryslow placebo".split(),
                pix_fmt="yuv420p yuv420p10le yuv422p yuv422p10le yuv444p yuv444p10le".split())
 UNIT = {"hint_quality", "generated_quality", "carry_hint_quality", "despill_strength"}
-ZERO_OK = {"settle_seconds", "seed", "hann_chunk", "hann_stride", "crf",
+ZERO_OK = {"settle_seconds", "seed", "hann_chunk", "hann_stride", "crf", "webm_crf",
            "low_vram_enc_frame_chunk", "low_vram_mlp_chunk_tokens",
            "low_vram_swin_window_batch", "low_vram_full_attn_query_chunk_tokens"}
 
@@ -110,6 +110,10 @@ def validate(cfg, root):
         raise ValueError("Set hann_chunk >= hann_stride, or use 0 for automatic selection")
     if video["crf"] > 51 or not re.fullmatch(r"(?:[1-9][0-9]*[kKmM]?)?", video["bitrate"]):
         raise ValueError("Use CRF 0–51 and a bitrate like '8M' or ''")
+    if video["webm_crf"] > 63:
+        raise ValueError("video.webm_crf must be between 0 and 63")
+    if video["webm"] and ("cutout" not in out or key["output_format"] != "video" or key["cutout_linear"]):
+        raise ValueError("WebM needs cutout in key.outputs, output_format='video' and cutout_linear=false")
     paths = []
     for name in ("input_dir", "hints_dir", "output_dir", "cache_dir"):
         p = Path(cfg["worker"][name])

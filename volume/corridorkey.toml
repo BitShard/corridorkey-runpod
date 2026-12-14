@@ -21,10 +21,10 @@
 # keep_generated = true      # retain an extra matte made by generate_* modes
 
 [key]
-# outputs = ["alpha", "fg"]  # add "checker" for review, "cutout" for RGBA
+# outputs = ["cutout", "checker"]  # transparent MOV and review MP4. Optional "alpha" matte or raw "fg".
 # output_format = "video"    # video or exr
 # exr_dtype = "half"         # half or float
-# despill_strength = 0.5     # 0–1, affects checker and cutout
+# despill_strength = 0.67    # 0–1, affects checker and cutout. Reduce if real greens lose color.
 # cutout_linear = false      # applies to ProRes, EXR is always linear
 # hint_quality = 0.95        # trust in a supplied matte, 0–1
 # carry_hint = true          # false uses full hints directly on overlaps
@@ -61,3 +61,5 @@
 # pix_fmt = "yuv444p10le"    # use yuv420p for broad playback compatibility
 # bitrate = ""               # e.g. "8M" overrides CRF
 # threads = 2
+# webm = false               # extra VP9 with alpha, requires a non-linear video cutout (v1.1+)
+# webm_crf = 18              # 0–63, lower means higher quality

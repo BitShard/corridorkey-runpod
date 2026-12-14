@@ -3,6 +3,7 @@ from dataclasses import replace
 import gc
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 
@@ -16,6 +17,8 @@ def options(cfg):
     key["hann_chunk"] = key["hann_chunk"] or (8 if key["low_vram"] else 80)
     key["hann_stride"] = key["hann_stride"] or max(1, key["hann_chunk"] // 2)
     video = cfg["video"].copy()
+    # These options control the optional export after upstream finishes.
+    del video["webm"], video["webm_crf"]
     video["bitrate"] = video["bitrate"] or None
     return key, video
 
@@ -52,6 +55,39 @@ def check_media(directory, config, expected):
             found["video"] += 1
     if found[config.output_format] != len(config.outputs):
         raise RuntimeError(f"Missing output in {directory}")
+
+
+def ffmpeg_run(binary, *args):
+    result = subprocess.run([binary, "-nostdin", "-hide_banner", "-loglevel", "error", "-xerror",
+                             *args], capture_output=True, text=True, errors="replace")
+    if result.returncode:
+        raise RuntimeError(f"FFmpeg failed ({result.returncode}): {result.stderr.strip()[-1500:]}")
+    return result.stdout
+
+
+def check_alpha(binary, path):
+    # The native VP9 decoder can silently ignore the separate alpha stream.
+    decoder = ["-c:v", "libvpx-vp9"] if path.suffix == ".webm" else []
+    # Disable implicit format conversion so an opaque RGB file cannot pass
+    # via a synthesized alpha plane. Fully opaque *frames* are legitimate.
+    ffmpeg_run(binary, "-noauto_conversion_filters", "-abort_on", "empty_output", *decoder,
+               "-i", path, "-map", "0:v:0", "-frames:v", "1", "-vf", "alphaextract", "-f", "null", "-")
+
+
+def export_cutout(binary, path, video, count):
+    check_alpha(binary, path)
+    if not video["webm"]:
+        return
+    webm = path.with_suffix(".webm")
+    print("Encoding transparent VP9 WebM...", flush=True)
+    stats = ffmpeg_run(binary, "-progress", "pipe:1", "-i", path, "-map", "0:v:0", "-an",
+                       "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0",
+                       "-crf", str(video["webm_crf"]), "-auto-alt-ref", "0", "-row-mt", "1",
+                       "-cpu-used", "3", "-threads", str(video["threads"]), "-fps_mode", "passthrough", webm)
+    frames = dict(line.split("=", 1) for line in stats.splitlines() if "=" in line).get("frame")
+    if not frames or int(frames) != count:
+        raise RuntimeError(f"{webm}: expected {count} encoded frames, got {frames}")
+    check_alpha(binary, webm)
 
 
 class Engine:
@@ -145,5 +181,8 @@ class Engine:
                 full = str(directory)
             cfg.hint_quality = hints["generated_quality"]
         infer(dest, cfg, count, still, full)
+        if cfg.output_format == "video" and "cutout" in cfg.outputs:
+            master, = dest.glob("*_cutout.mov")
+            export_cutout(writer.ffmpeg_bin, master, job.config["video"], count)
         return dict(frames=count, low_vram=cfg.low_vram, hann_chunk=cfg.hann_chunk,
                     hann_stride=cfg.hann_stride, hint_quality=cfg.hint_quality)

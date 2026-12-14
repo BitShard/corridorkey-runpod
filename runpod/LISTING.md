@@ -7,7 +7,7 @@ Turn a network volume of video clips and frame sequences into foregrounds and al
 ## Start with one short clip
 
 1. Put footage in `input/` at the root of your volume. For example, upload `input/reel01/host.mov`.
-2. Optionally add `host_AlphaHint.mp4` for full guidance or `hostFrameHint.png` for first-frame guidance. White selects the foreground. Without a matte, CorridorKey chooses the subject.
+2. Optionally add `host_AlphaHint.mp4` or `AlphaHint/host.mp4` for full guidance, or `hostFrameHint.png` for first-frame guidance. White selects the foreground. Without a matte, CorridorKey chooses the subject.
 3. Deploy the Pod. The first shot downloads the official engine and about 5 GB of models to your volume. Watch the container logs or open `output/status.json`.
 4. Open `output/reel01/host.mov/latest.json` and use the version folder it names. Completed shots are skipped when you restart.
 
@@ -15,7 +15,11 @@ Turn a network volume of video clips and frame sequences into foregrounds and al
 
 ## Choose your outputs
 
-The default is separate alpha and foreground MP4s, without audio. For a transparent ProRes 4444 movie, set `CK_KEY_OUTPUTS` to `alpha,cutout`. For linear RGBA EXRs choose `cutout` and set `CK_KEY_OUTPUT_FORMAT` to `exr`.
+**Use the cutout MOV in your editor.** The default ProRes 4444 master includes straight alpha. Open the checkerboard MP4 in VLC to review the edges. Both files apply green despill at 0.67 and contain no audio. Allow extra volume space for ProRes.
+
+Set `CK_VIDEO_WEBM=true` for an additional transparent VP9 WebM. For linear RGBA EXRs, leave WebM off, choose `CK_KEY_OUTPUTS=cutout` and set `CK_KEY_OUTPUT_FORMAT=exr`. The optional `fg` pass is raw RGB without despill.
+
+**Upgrading from 1.0** · A new worker version renders visible shots again and keeps earlier versions. Check old settings files for output overrides before deploying.
 
 [Download the optional settings file](https://raw.githubusercontent.com/BitShard/corridorkey-runpod/main/volume/corridorkey.toml) and save it as `/workspace/corridorkey.toml`. Uncommented values override template variables. Place a second file in a shot folder for local adjustments. For large or delayed uploads, use ready markers or rename a hidden staging folder after upload.
 

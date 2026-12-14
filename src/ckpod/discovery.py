@@ -78,6 +78,14 @@ def choose_hint(src, peers, mirrors, single, listing):
             label = p.name if directory else p.stem
             match = companion(label)
             named = match == stem or (remote and label.casefold() == stem)
+            if directory and not src.frames and (named or match == ""):
+                # AlphaHint/shot.mp4 can identify a specific plate even in a
+                # multi-shot folder. Never apply another shot's video by guess.
+                videos = [v for v in listing(p) if v.is_file() and v.suffix.lower() in VIDEOS
+                          and v.stem.casefold() == stem]
+                if videos:
+                    candidates.extend(((0, 0), v) for v in videos)
+                    continue
             if not named and not (single and match == ""):
                 continue
             # Prefer temporal guidance, then a shot-specific name.
@@ -93,7 +101,7 @@ def choose_hint(src, peers, mirrors, single, listing):
     if p.is_dir():
         frames = images(listing(p), plate=False)
         if not frames:
-            raise ValueError(f"Matte folder has no supported frames: {p}")
+            raise ValueError(f"Expected matte frames or a video matching {src.path.name} in {p}")
         return Asset(p, frames)
     return Asset(p)
 
