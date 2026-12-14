@@ -23,6 +23,12 @@ Run a whole folder of green-screen or blue-screen shots on a single NVIDIA GPU. 
 
 Both outputs apply green despill at `0.67`. The master can be large. To add a smaller transparent VP9 WebM, set `webm = true` under `[video]` in the [settings file](volume/corridorkey.toml). See [edge checks and upgrades](GUIDE.md#edges-and-transparency) for a short test and settings for older Pods.
 
+### Illustrated footage and sparkles
+
+For animation, save the [complete animation preset](https://raw.githubusercontent.com/BitShard/corridorkey-runpod/v1.2.0/presets/animation/corridorkey.toml) as `/workspace/corridorkey.toml`. It enables all five video outputs, including VP9 with alpha at CRF 12. The extra outputs take more CPU time and storage. For one shot, copy just its `[animation]` section into a shot folder to keep your current output selection.
+
+The preset reduces pale rims on dark lines, adjusts isolated bright particles and smooths small opacity changes at stable edges. It leaves the raw foreground pass intact. The standard template keeps these adjustments off until you enable them. See [preset controls and limitations](GUIDE.md#animation-preset).
+
 ## Run a single batch from the command line
 
 1. Create a [Runpod network volume](https://docs.runpod.io/storage/network-volumes). Put your shots in `input/` at the volume root. Optionally copy [corridorkey.toml](volume/corridorkey.toml) beside it.
@@ -41,8 +47,8 @@ Use `watch` in place of `batch` to pick up new files and settings changes. These
 
 | Setting | Value |
 | --- | --- |
-| Docker Hub image | `ggkieran/corridorkey-runpod:1.1.0` |
-| GHCR image | `ghcr.io/bitshard/corridorkey-runpod:1.1.0` |
+| Docker Hub image | `ggkieran/corridorkey-runpod:1.2.0` |
+| GHCR image | `ghcr.io/bitshard/corridorkey-runpod:1.2.0` |
 | Container disk | 80 GB to start, more for long shots |
 | Container start command | Leave blank to use the image default |
 | Ports, SSH, Jupyter | None required |

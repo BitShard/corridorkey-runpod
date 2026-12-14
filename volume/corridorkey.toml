@@ -1,6 +1,6 @@
 # CorridorKey 2.0   /   Network volume settings
 # Upload as /workspace/corridorkey.toml. Uncomment a setting to override the
-# template. Use [key], [hints] or [video] in input subfolders for local changes.
+# template. All sections except [worker] can also be set in shot folders.
 # Watch mode reloads settings on the next scan. Changes create new output versions.
 
 [worker]
@@ -19,6 +19,13 @@
 # missing = "native"         # native, generate_first, generate_full or require
 # generated_quality = 0.75
 # keep_generated = true      # retain an extra matte made by generate_* modes
+
+[animation]
+# enabled = false            # true for illustrated footage. Applies to final outputs except raw fg.
+# edge_strength = 0.70       # neutral fringe suppression on dark outlines
+# glow_strength = 0.95       # brighten isolated lights while reducing opacity
+# glow_size = 40             # maximum particle span in pixels at 720p, scaled to frame size
+# temporal_strength = 0.35   # smooth small changes at stable edges
 
 [key]
 # outputs = ["cutout", "checker"]  # transparent MOV and review MP4. Optional "alpha" matte or raw "fg".

@@ -104,11 +104,40 @@ class Tests(unittest.TestCase):
         self.assertIsNone(video["bitrate"])
         self.assertTrue(options(DEFAULTS)[0]["auto_vram"])
 
+    def test_animation_profile(self):
+        data = (BASE / "presets/animation/corridorkey.toml").read_text(encoding="utf-8")
+        self.put("corridorkey.toml", data)
+        cfg = load(self.root, {"CK_ANIMATION_ENABLED": "false", "CK_VIDEO_WEBM": "false"})
+        self.assertTrue(cfg["animation"]["enabled"])
+        self.assertTrue(cfg["video"]["webm"])
+        self.assertEqual(cfg["video"]["webm_crf"], 12)
+        self.assertEqual(set(cfg["key"]["outputs"]), {"fg", "alpha", "cutout", "checker"})
+        self.put("input/clip/a.mov")
+        first, = self.jobs()
+        self.put("input/clip/corridorkey.toml", "[animation]\nglow_strength = 0")
+        second, = self.jobs()
+        self.assertNotEqual(first.fingerprint, second.fingerprint)
+        self.assertEqual(second.config["animation"]["glow_strength"], 0)
+        self.assertTrue(second.config["animation"]["enabled"])
+        self.put("input/clip/corridorkey.toml", "[animation]\nenabled = false")
+        third, = self.jobs()
+        self.assertFalse(third.config["animation"]["enabled"])
+        self.assertNotEqual(first.fingerprint, third.fingerprint)
+
+    def test_animation_environment(self):
+        cfg = load(self.root, {"CK_ANIMATION_ENABLED": "true", "CK_ANIMATION_GLOW_SIZE": "32"})
+        self.assertEqual(cfg["animation"]["glow_size"], 32)
+        self.assertTrue(cfg["animation"]["enabled"])
+        self.assertFalse(DEFAULTS["animation"]["enabled"])
+
     def test_validation(self):
         for bad in ('[key]\ncarry_hint="false"', '[key]\nunknown=5', '[key]\nhint_quality=1.2',
                     '[worker]\ninput_dir="../up"', '[worker]\noutput_dir="input/renders"',
                     '[key]\nhann_chunk=4\nhann_stride=5', '[key]\nmodel_scale=nan',
                     '[key]\noutputs=[]', '[key]\noutputs=["wrong"]', '[video]\nwebm_crf=64',
+                    '[animation]\nglow_size=0', '[animation]\nglow_size=257',
+                    '[animation]\ntemporal_strength=1.01', '[animation]\nedge_strength=-0.1',
+                    '[animation]\nenabled="true"', '[animation]\nglow_strength=nan',
                     '[video]\nwebm=true\n[key]\noutputs=["alpha"]',
                     '[video]\nwebm=true\n[key]\ncutout_linear=true',
                     '[video]\nwebm=true\n[key]\noutput_format="exr"'):

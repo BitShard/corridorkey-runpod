@@ -1,0 +1,92 @@
+# CorridorKey 2.0 for Runpod | Worker 1.2.0 | Animation preset | All five video outputs
+#
+# Save as /workspace/corridorkey.toml on the network volume.
+# This complete file overrides template variables. A shot folder can override
+# [animation], [hints], [key] and [video]. Keep [worker] at the volume root only.
+#
+# Each shot produces five silent files in its version folder under output/.
+#   *_cutout.mov                  ProRes 4444, straight alpha, despilled
+#   *_cutout.webm                 VP9 with alpha for web delivery
+#   *_checker_comp_despill067.mp4 Checkerboard preview for edge review
+#   *_alpha.mp4                   Grayscale opacity preview
+#   *_fg.mp4                      Raw foreground RGB without despill
+# Use the MOV in your editor and select straight (unmatted) alpha.
+# For EXR sequences, change output_format to "exr" and set webm to false.
+#
+# Watch mode keeps the Pod running and billable. Stop it when finished.
+
+[worker]
+mode = "watch"                       # Use "once" for a single scan.
+poll_seconds = 15
+settle_seconds = 30                  # Wait for stable inputs and hints.
+require_ready = false                # Set true if you upload .ready markers.
+input_dir = "input"
+hints_dir = "hints"                  # Optional parallel folder for mattes.
+output_dir = "output"
+cache_dir = ".corridorkey"
+revision = ""                        # Change only to force a new render.
+
+[hints]
+# Example pair: input/vid1/Input.mp4 and input/vid1/AlphaHint/input.mp4
+enabled = true
+missing = "native"                   # Predict the matte automatically in one pass.
+# Alternatives include "generate_first", "generate_full" and "require".
+# The next two settings apply only to generated guidance passes.
+generated_quality = 0.75
+keep_generated = true
+
+[animation]
+# This section also works on its own in a shot folder, with worker 1.2.0.
+enabled = true                       # Set false for a standard render.
+edge_strength = 0.70                 # Reduce neutral rims on dark ink. Range 0 to 1.
+glow_strength = 0.95                 # Lighten isolated sparkles and reduce opacity.
+glow_size = 40                       # Maximum span at 720p. Lower for tiny white graphics.
+temporal_strength = 0.35             # Damp small alpha jumps at stable edges.
+# Set a strength to 0 to disable that step. Keep the raw fg for comparison.
+
+[key]
+outputs = ["cutout", "checker", "alpha", "fg"]
+output_format = "video"
+exr_dtype = "half"                   # "half" or "float" for EXR sequences.
+despill_strength = 0.67              # Affects cutout and checker. Lower if real greens fade.
+cutout_linear = false                # Required for WebM. EXR color is always linear.
+hint_quality = 0.95                  # Try 0.75 for approximate supplied mattes.
+carry_hint = true
+carry_hint_quality = 0.95
+
+# Input and color. Frame directory settings do not change MP4 frame rates.
+frame_dir_fps = 24.0
+frame_dir_linear = false
+model_scale = 1.0
+linear_brightness = 1.0
+linear_contrast = 1.0
+linear_contrast_pivot = 0.18
+
+# Let CorridorKey choose the temporal window for the available GPU memory.
+hann_chunk = 0
+hann_stride = 0
+low_vram = false
+stage2_batch = 1
+low_vram_foundation_chunk = 4
+low_vram_mlp_chunk_tokens = 65536
+low_vram_enc_frame_chunk = 1
+low_vram_swin_window_batch = 16
+low_vram_full_attn_query_chunk_tokens = 2048
+
+# Render the full shot. Change -1 to 48 for a short test.
+num_frames = -1
+start_mode = "begin"                 # Keep guidance aligned with frame one.
+seed = 0
+
+[video]
+# MP4 encoding settings. The MOV always uses ProRes 4444.
+codec = "libx264"
+crf = 12
+preset = "medium"
+pix_fmt = "yuv444p10le"              # Use "yuv420p" for wider MP4 playback support.
+bitrate = ""                         # A non-empty bitrate overrides CRF.
+threads = 2
+
+# Additional transparent WebM encoded from the MOV.
+webm = true
+webm_crf = 12                        # Range 0 to 63. Lower values preserve more detail.

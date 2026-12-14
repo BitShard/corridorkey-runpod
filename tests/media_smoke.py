@@ -3,6 +3,7 @@
 The foundation and GPU prediction steps are replaced with synthetic tensors.
 Run inside the worker image using its venv. No weights or GPU required.
 """
+import json
 import os
 import subprocess
 import sys
@@ -40,6 +41,8 @@ def test():
         from moge.model.v2 import MoGeModel
 
         class Stage(torch.nn.Module):
+            sparkle = False
+
             def __init__(self):
                 super().__init__()
                 self.p = torch.nn.Parameter(torch.zeros(1))
@@ -53,17 +56,23 @@ def test():
                 out[:, :, 0, :, 2 * rgb.shape[-1] // 3:] = 1
                 color = torch.tensor([0.30, 0.70, 0.30]).reshape(3, 1, 1)
                 out[:, :, 1:] = runtime.cu.linear_to_asinh(runtime.cu.srgb_to_linear(color))
+                if self.sparkle:
+                    out[:, :, 0, 48:51, 30:33] = 1.0
+                    light = torch.tensor([0.72, 0.72, 0.72]).reshape(3, 1, 1)
+                    out[:, :, 1:, 48:51, 30:33] = runtime.cu.linear_to_asinh(runtime.cu.srgb_to_linear(light))
                 return out
 
         def fake_stage(model, path, meta, **kwargs):
             reader = kwargs["reader_cls"](path, meta)
             hints = video_io.make_hint_reader(kwargs["full_hint_video_path"], meta)
+            batch = []
             try:
                 for t in range(meta["num_frames"]):
                     rgb = reader.window(t, t+1)[0][0]
                     if hints:
                         assert hints.window(t, t+1).shape[0] == 1
-                    kwargs["on_baton_frames"]([(t, np.zeros(1), rgb)])
+                    batch.append((t, np.zeros(1), rgb))
+                kwargs["on_baton_frames"](batch)
             finally:
                 reader.close()
                 if hints:
@@ -122,6 +131,35 @@ def test():
         (frames / "corridorkey.toml").unlink()
         assert worker.scan(load(root), once=True) == 0
         assert len(list((root / "output/second.mp4").rglob("*.exr"))) == 12
+        # Actual encoders, shipping preset, two-frame batches and a synthetic light.
+        profile = Path(__file__).resolve().parents[1] / "presets/animation/corridorkey.toml"
+        (root / "corridorkey.toml").write_bytes(profile.read_bytes())
+        (inbox / "corridorkey.toml").write_text('[key]\nhann_chunk=8\nstage2_batch=2\n')
+        model.stage2.sparkle = True
+        original = runtime._render_predictions_torch
+        assert worker.scan(load(root), once=True) == 0
+        assert runtime._render_predictions_torch is original
+        video_root = root / "output/second.mp4"
+        take = video_root / json.loads((video_root / "latest.json").read_text())["version"]
+        for ext in ("mov", "webm"):
+            clip = pixels(next(take.glob("*_cutout." + ext)))
+            assert np.max(np.abs(clip[:, 49, 31, 3] - 187)) < 10, clip[:, 49, 31, 3]
+            assert np.max(np.abs(clip[:, 49, 31, :3] - 250)) < 15
+        alpha = pixels(next(take.glob("*_alpha.mp4")))
+        assert np.max(np.abs(alpha[:, 49, 31, 0] - 187)) < 10
+        raw = pixels(next(take.glob("*_fg.mp4")))
+        assert np.max(np.abs(raw[:, 49, 31, 0] - 184)) < 12
+        assert next(take.glob("*_checker*.mp4")).stat().st_size > 0
+        (inbox / "corridorkey.toml").write_text(
+            '[key]\nhann_chunk=8\noutput_format="exr"\n[video]\nwebm=false\n')
+        assert worker.scan(load(root), once=True) == 0
+        take = video_root / json.loads((video_root / "latest.json").read_text())["version"]
+        rgba = cv2.imread(str(next(take.glob("*_cutout_exr/*.exr"))), cv2.IMREAD_UNCHANGED)
+        alpha = cv2.imread(str(next(take.glob("*_alpha_exr/*.exr"))), cv2.IMREAD_UNCHANGED)
+        assert np.array_equal(rgba[:, :, 3], alpha)
+        assert 0.45 < alpha[49, 31] < 0.55
+        assert len(list(take.rglob("*.exr"))) == 12
+        print("PASS | animation preset, raw foreground, refined matte, linear EXR and VP9")
         print("PASS | despill, straight alpha, ProRes, WebM, MP4, EXR, sequences and hints")
 
 

@@ -19,7 +19,13 @@ Turn a network volume of video clips and frame sequences into foregrounds and al
 
 Set `CK_VIDEO_WEBM=true` for an additional transparent VP9 WebM. For linear RGBA EXRs, leave WebM off, choose `CK_KEY_OUTPUTS=cutout` and set `CK_KEY_OUTPUT_FORMAT=exr`. The optional `fg` pass is raw RGB without despill.
 
-**Upgrading from 1.0** · A new worker version renders visible shots again and keeps earlier versions. Check old settings files for output overrides before deploying.
+## Animation preset
+
+For illustrated footage, set `CK_ANIMATION_ENABLED=true` to reduce gray rims on dark outlines, refine isolated sparkles and smooth small opacity changes along stable edges. The preset is optional. Check small lettering and bright details over both white and dark backgrounds.
+
+For all five video outputs, save the [complete animation settings](https://raw.githubusercontent.com/BitShard/corridorkey-runpod/v1.2.0/presets/animation/corridorkey.toml) as `/workspace/corridorkey.toml`. This enables the preset, adds the matte and raw foreground, and exports a transparent VP9 WebM at CRF 12 alongside the MOV and checkerboard. Allow extra encoding time and storage.
+
+**Upgrading to 1.2** · A new worker version renders visible shots again and keeps earlier versions. Check old settings files for output overrides before deploying.
 
 [Download the optional settings file](https://raw.githubusercontent.com/BitShard/corridorkey-runpod/main/volume/corridorkey.toml) and save it as `/workspace/corridorkey.toml`. Uncommented values override template variables. Place a second file in a shot folder for local adjustments. For large or delayed uploads, use ready markers or rename a hidden staging folder after upload.
 

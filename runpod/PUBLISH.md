@@ -14,7 +14,7 @@ Go to [Runpod templates](https://console.runpod.io/user/templates), choose **New
 | Type | Pod |
 | Compute | NVIDIA GPU |
 | Visibility | Public |
-| Container image | `ggkieran/corridorkey-runpod:1.1.0` |
+| Container image | `ggkieran/corridorkey-runpod:1.2.0` |
 | Registry credentials | None |
 | Container disk | 80 GB |
 | Volume disk | 0 GB or omit the local disk when offered |
@@ -30,7 +30,7 @@ Go to [Runpod templates](https://console.runpod.io/user/templates), choose **New
 | Category or tags, if available | Video, VFX, matting, green screen, blue screen |
 | Source | https://github.com/BitShard/corridorkey-runpod |
 
-The exact start command, if the form requires one, is `python -I -u /opt/ckpod/volume/corridorkey.pyz run`. This is already the image CMD. You can substitute the GHCR mirror `ghcr.io/bitshard/corridorkey-runpod:1.1.0` in the image field.
+The exact start command, if the form requires one, is `python -I -u /opt/ckpod/volume/corridorkey.pyz run`. This is already the image CMD. You can substitute the GHCR mirror `ghcr.io/bitshard/corridorkey-runpod:1.2.0` in the image field.
 
 ### Environment variables
 
@@ -41,6 +41,7 @@ The exact start command, if the form requires one, is `python -I -u /opt/ckpod/v
 | `CK_WORKER_INPUT_DIR` | `input` |
 | `CK_WORKER_OUTPUT_DIR` | `output` |
 | `CK_HINTS_MISSING` | `native` |
+| `CK_ANIMATION_ENABLED` | `false` |
 | `CK_KEY_OUTPUTS` | `cutout,checker` |
 | `CK_KEY_DESPILL_STRENGTH` | `0.67` |
 | `CK_KEY_OUTPUT_FORMAT` | `video` |
@@ -55,6 +56,7 @@ CK_WORKER_MODE=watch
 CK_WORKER_INPUT_DIR=input
 CK_WORKER_OUTPUT_DIR=output
 CK_HINTS_MISSING=native
+CK_ANIMATION_ENABLED=false
 CK_KEY_OUTPUTS=cutout,checker
 CK_KEY_DESPILL_STRENGTH=0.67
 CK_KEY_OUTPUT_FORMAT=video

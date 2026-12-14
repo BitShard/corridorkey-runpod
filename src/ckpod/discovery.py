@@ -162,7 +162,7 @@ def discover(root, cfg):
                     raise ValueError("Use start_mode = 'begin' with hints to preserve frame alignment")
                 sig = (src.digest(root), hint.digest(root) if hint else None)
                 identity = [VERSION, ENGINE, WEIGHTS, sig, mode, local["key"], local["video"],
-                            local["hints"], worker["revision"]]
+                            local["hints"], local["animation"], worker["revision"]]
                 fp = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:20]
                 jobs.append(Job(src, hint, mode, local, label, out / label, fp, sig, ready))
             except (OSError, ValueError) as e:

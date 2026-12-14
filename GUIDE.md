@@ -23,7 +23,7 @@ Check the foreground choice, edges and transparency. Remove the frame limit when
 | Preview a private template | `python tools/runpod.py template` |
 | Preview a one-batch GPU Pod | `python tools/runpod.py batch --volume VOLUME_ID --hours 4` |
 | Preview a watcher with a time limit | `python tools/runpod.py watch --volume VOLUME_ID --hours 8` |
-| Use GHCR | Append `--image ghcr.io/bitshard/corridorkey-runpod:1.1.0` to the Runpod helper command |
+| Use GHCR | Append `--image ghcr.io/bitshard/corridorkey-runpod:1.2.0` to the Runpod helper command |
 
 Only `tools/runpod.py` contacts the Runpod control plane. It prints a preview until you add `--apply`. Batch and watch deploy directly from the template settings, so creating a saved template is optional. Use one Pod per volume. Both helper deployments ask Runpod to stop on process exit. A watcher normally runs until stopped. Time limits count from the API request and can interrupt work. Monitor the console for initialization failures and verify the final status before leaving a Pod unattended.
 
@@ -58,6 +58,34 @@ webm_crf = 18
 
 **Upgrading** · A new worker version queues fresh renders for all visible shots and retains earlier versions. Check free space first. Existing Pods keep their original image and variables. On a new Pod, explicit volume and shot settings still win over template defaults. Remove old output overrides to adopt the new defaults.
 
+## Animation preset
+
+Worker 1.2.0 adds optional finishing after the model predicts a shot. The [complete profile](presets/animation/corridorkey.toml) selects a transparent ProRes master, checkerboard preview, refined alpha, unmodified foreground and VP9 WebM at CRF 12. Upload it as `/workspace/corridorkey.toml` before deploying. It contains worker settings, so keep the complete file at the volume root. Back up any settings you need to keep.
+
+To apply just the finishing steps to one sequence, put the following section in its shot folder. The template equivalent is `CK_ANIMATION_ENABLED=true`. The switch leaves your output list and CRF unchanged. The complete profile sets those separately.
+
+```toml
+[animation]
+enabled = true
+edge_strength = 0.70
+glow_strength = 0.95
+glow_size = 40
+temporal_strength = 0.35
+```
+
+| Setting | Effect | When to reduce it |
+| --- | --- | --- |
+| `edge_strength` | Darkens gray fringes next to dark linework, preserving alpha coverage. Extends edge color into fully transparent video pixels to limit color bleed during encoding. | Light outlines look too dark. |
+| `glow_strength` | Lifts straight RGB and reduces alpha reciprocally on small, bright islands. This preserves their contribution over black in the working color space. | Pale dots or detached highlights should stay solid. |
+| `glow_size` | Maximum connected particle span in pixels at 720p, scaled to the shorter side. Accepts 1–256. | Small lettering or white graphics are picked up. |
+| `temporal_strength` | Blends small alpha fluctuations at stable boundaries with the preceding frame. Large motion and opacity changes bypass the blend. | A moving edge feels sluggish. |
+
+Strengths accept 0–1. Set a strength to zero to bypass its step. For a standard comparison, set `enabled = false`. A changed render setting creates a new version. Compare the same frames over dark and white backgrounds, particularly during a fade.
+
+The worker processes frames on the CPU before encoding and keeps only the preceding matte and luminance for smoothing. Animation WebM uses a slower VP9 encoding setting. The checker and matte reflect the finished cutout. Raw `fg` and generated guidance passes stay unchanged. For linear EXR outputs use `webm = false` and `output_format = "exr"`.
+
+This is a heuristic. A light attached to a large shape may be missed, and a small bright graphic can be mistaken for a light. Effects already lost from the matte cannot be recovered. For precise additive effects, keep a separate effects layer when possible.
+
 ## Matte matching
 
 | Source | Example companion | Use |
@@ -87,6 +115,7 @@ The settings file is optional. Put it at `/workspace/corridorkey.toml`. Every do
 | --- | --- |
 | `CK_KEY_OUTPUTS=alpha,cutout` | Matte plus transparent foreground |
 | `CK_VIDEO_WEBM=true` | Additional transparent VP9 WebM from the sRGB MOV |
+| `CK_ANIMATION_ENABLED=true` | Enable line, glow and temporal adjustments |
 | `CK_KEY_OUTPUT_FORMAT=exr` | One linear sequence per selected output |
 | `CK_HINTS_MISSING=generate_first` | Generate guidance where missing |
 | `CK_KEY_DESPILL_STRENGTH=0.65` | Change checker and cutout despill |
@@ -127,12 +156,12 @@ docker run --rm -v "$PWD:/project:ro" corridorkey-runpod:local sh -c '/opt/ckpod
 
 The stock option is available when you cannot use a custom registry. Run `python tools/pack.py`, put `volume/corridorkey.pyz` at the volume root, and pass `--stock` to the deployment helper. The stock image installs additional Python dependencies on each new Pod. The custom image already includes them. The `prefetch` worker command can populate the volume cache without processing footage.
 
-The [workflow](.github/workflows/publish.yml) runs tests on main and pull requests. A version tag such as `v1.1.0` publishes a Linux amd64 image and updates the `latest` tag under the repository's GHCR namespace. Manual dispatch on a branch publishes `main`. Verify package visibility before anonymous use. Docker Hub is a separate mirror. With a public GHCR release and a signed-in Docker account, use [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane) to copy a version and compare both digests.
+The [workflow](.github/workflows/publish.yml) runs tests on main and pull requests. A version tag such as `v1.2.0` publishes a Linux amd64 image and updates the `latest` tag under the repository's GHCR namespace. Manual dispatch on a branch publishes `main`. Verify package visibility before anonymous use. Docker Hub is a separate mirror. With a public GHCR release and a signed-in Docker account, use [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane) to copy a version and compare both digests.
 
 ```sh
-crane copy --no-clobber ghcr.io/bitshard/corridorkey-runpod:1.1.0 ggkieran/corridorkey-runpod:1.1.0
-crane digest ghcr.io/bitshard/corridorkey-runpod:1.1.0
-crane digest ggkieran/corridorkey-runpod:1.1.0
+crane copy --no-clobber ghcr.io/bitshard/corridorkey-runpod:1.2.0 ggkieran/corridorkey-runpod:1.2.0
+crane digest ghcr.io/bitshard/corridorkey-runpod:1.2.0
+crane digest ggkieran/corridorkey-runpod:1.2.0
 ```
 
 Forks should change the image reference in `runpod-template.json` to their own registry. Keep API keys, registry credentials, models and customer footage out of the build context and repository.

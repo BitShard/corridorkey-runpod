@@ -74,7 +74,7 @@ def check_alpha(binary, path):
                "-i", path, "-map", "0:v:0", "-frames:v", "1", "-vf", "alphaextract", "-f", "null", "-")
 
 
-def export_cutout(binary, path, video, count):
+def export_cutout(binary, path, video, count, animation=False):
     check_alpha(binary, path)
     if not video["webm"]:
         return
@@ -83,7 +83,8 @@ def export_cutout(binary, path, video, count):
     stats = ffmpeg_run(binary, "-progress", "pipe:1", "-i", path, "-map", "0:v:0", "-an",
                        "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0",
                        "-crf", str(video["webm_crf"]), "-auto-alt-ref", "0", "-row-mt", "1",
-                       "-cpu-used", "3", "-threads", str(video["threads"]), "-fps_mode", "passthrough", webm)
+                       "-cpu-used", "1" if animation else "3", "-threads", str(video["threads"]),
+                       "-fps_mode", "passthrough", webm)
     frames = dict(line.split("=", 1) for line in stats.splitlines() if "=" in line).get("frame")
     if not frames or int(frames) != count:
         raise RuntimeError(f"{webm}: expected {count} encoded frames, got {frames}")
@@ -180,9 +181,16 @@ class Engine:
             else:
                 full = str(directory)
             cfg.hint_quality = hints["generated_quality"]
-        infer(dest, cfg, count, still, full)
+        animation = job.config["animation"]
+        if animation["enabled"] and cfg.outputs != {"fg"}:
+            from .animation import animation_renderer
+            print("Animation preset active. Refining the final render...", flush=True)
+            with animation_renderer(rt, cfg, animation):
+                infer(dest, cfg, count, still, full)
+        else:
+            infer(dest, cfg, count, still, full)
         if cfg.output_format == "video" and "cutout" in cfg.outputs:
             master, = dest.glob("*_cutout.mov")
-            export_cutout(writer.ffmpeg_bin, master, job.config["video"], count)
+            export_cutout(writer.ffmpeg_bin, master, job.config["video"], count, animation["enabled"])
         return dict(frames=count, low_vram=cfg.low_vram, hann_chunk=cfg.hann_chunk,
                     hann_stride=cfg.hann_stride, hint_quality=cfg.hint_quality)

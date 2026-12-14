@@ -12,6 +12,8 @@ DEFAULTS = {
                    input_dir="input", output_dir="output", hints_dir="hints", cache_dir=".corridorkey",
                    revision=""),
     "hints": dict(missing="native", enabled=True, generated_quality=0.75, keep_generated=True),
+    "animation": dict(enabled=False, edge_strength=0.70, glow_strength=0.95,
+                      glow_size=40, temporal_strength=0.35),
     "key": dict(outputs=["cutout", "checker"], output_format="video", exr_dtype="half",
                 hint_quality=0.95, carry_hint_quality=0.95, carry_hint=True,
                 hann_chunk=0, hann_stride=0, low_vram=False, model_scale=1.0,
@@ -30,7 +32,8 @@ CHOICES = dict(mode=("once", "watch"), missing=("native", "generate_first", "gen
                codec=("libx264", "libx265"),
                preset="ultrafast superfast veryfast faster fast medium slow slower veryslow placebo".split(),
                pix_fmt="yuv420p yuv420p10le yuv422p yuv422p10le yuv444p yuv444p10le".split())
-UNIT = {"hint_quality", "generated_quality", "carry_hint_quality", "despill_strength"}
+UNIT = {"hint_quality", "generated_quality", "carry_hint_quality", "despill_strength",
+        "edge_strength", "glow_strength", "temporal_strength"}
 ZERO_OK = {"settle_seconds", "seed", "hann_chunk", "hann_stride", "crf", "webm_crf",
            "low_vram_enc_frame_chunk", "low_vram_mlp_chunk_tokens",
            "low_vram_swin_window_batch", "low_vram_full_attn_query_chunk_tokens"}
@@ -102,6 +105,8 @@ def validate(cfg, root):
                 elif not (k == "num_frames" and v == -1) and (v < 0 or (v == 0 and k not in ZERO_OK)):
                     raise ValueError(f"Invalid value for {name}: {v}")
     key, video = cfg["key"], cfg["video"]
+    if cfg["animation"]["glow_size"] > 256:
+        raise ValueError("animation.glow_size must be between 1 and 256")
     out = key["outputs"]
     if (not out or any(x not in ("alpha", "fg", "checker", "cutout") for x in out)
             or len(out) != len(set(out))):
