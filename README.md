@@ -2,7 +2,7 @@
 
 Run a whole folder of green-screen or blue-screen shots on a single NVIDIA GPU. The worker finds clips and frame sequences recursively, selects available mattes, and writes versioned results back to your network volume. It keeps the model loaded between shots.
 
-[Settings file](volume/corridorkey.toml) · [Pod template](runpod-template.json) · [Upstream model](https://github.com/nikopueringer/CorridorKey2.0) · [License](LICENSE)
+[Settings file](volume/corridorkey.toml) · [Pod template](runpod-template.json) · [Operations guide](GUIDE.md) · [Upstream model](https://github.com/nikopueringer/CorridorKey2.0) · [License](LICENSE)
 
 ## Start a batch
 
@@ -63,6 +63,17 @@ Here `host` uses a video matte, `walk` uses a first-frame matte, `wide` keys aut
 
 One folder of EXR, PNG, JPG or JPEG images represents one sequence, in filename order. Zero-pad frame numbers. Keep unrelated stills in separate folders. Video formats include MOV, MP4, MKV, MXF, WebM and AVI when the bundled OpenCV decoder supports the codec. Output contains no audio.
 
+### Choose how to handle missing mattes
+
+| Value of `[hints] missing` | Behavior |
+| --- | --- |
+| `"native"` (default) | CorridorKey chooses the subject and predicts alpha and foreground in one pass. |
+| `"generate_first"` | Make a first-frame alpha EXR automatically, then use it as a starting hint. |
+| `"generate_full"` | Render an entire alpha EXR sequence, then key again using it as frame-by-frame guidance. |
+| `"require"` | Report missing guidance and keep processing other shots. |
+
+Both generation modes use CorridorKey itself. A second pass takes extra time and can reinforce an incorrect subject choice. For crowded scenes, try a supplied first-frame hint. See [matte matching](GUIDE.md#matte-matching) for accepted names and priorities.
+
 ## Configure a shot
 
 The [annotated TOML file](volume/corridorkey.toml) lists every setting. Uncomment only the values you want to change. A local `corridorkey.toml` inside an input folder applies to all its descendants. Options are merged individually, with the nearest folder taking priority over the volume file, then environment variables, then built-in defaults. Only the root file can set `[worker]`.
@@ -80,6 +91,10 @@ despill_strength = 0.65
 ```
 
 The default outputs are an alpha matte and foreground RGB in separate MP4s. Choose `cutout` for ProRes 4444 with alpha or straight RGBA EXRs. Add `checker` for a despilled review composite. For correct HDR output use linear EXR inputs, `frame_dir_linear = true` and `output_format = "exr"`. Convert camera log or managed color sources upstream.
+
+## Find your results
+
+Open `output/status.json` for the queue summary or follow the Runpod container log. For `input/reel-01/host.mov`, open `output/reel-01/host.mov/latest.json` to find the selected version. A sequence uses `@frames` in place of the movie filename. Each completed version includes a manifest with the original input path, matte choice, settings, frame count and output filenames. The next batch skips intact versions automatically.
 
 ## License and credits
 
