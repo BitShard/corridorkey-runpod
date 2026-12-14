@@ -2,9 +2,17 @@
 
 Run a whole folder of green-screen or blue-screen shots on a single NVIDIA GPU. The worker finds clips and frame sequences recursively, selects available mattes, and writes versioned results back to your network volume. It keeps the model loaded between shots.
 
-[Settings file](volume/corridorkey.toml) · [Pod template](runpod-template.json) · [Operations guide](GUIDE.md) · [Upstream model](https://github.com/nikopueringer/CorridorKey2.0) · [License](LICENSE)
+[Settings file](volume/corridorkey.toml) · [Public template](runpod-template.json) · [Operations guide](GUIDE.md) · [Publish a template](runpod/PUBLISH.md) · [License](LICENSE)
 
-## Start a batch
+## Deploy from a public Runpod template
+
+1. Put a clip such as `input/reel-01/host.mov` on your [network volume](https://docs.runpod.io/storage/network-volumes). A settings file and guidance matte are optional.
+2. Open the shared **CorridorKey 2.0 | Batch Green Screen Keying** template when available, or [create a copy in the Runpod console](runpod/PUBLISH.md). Check the image tag against the table below.
+3. Attach your network volume at `/workspace` and choose one compatible NVIDIA GPU. Review the hourly price before deploying. There is no web UI, notebook or API key to configure.
+4. Follow the container log and open `output/status.json` on the volume. Allow about 6 GB for the model cache on first use, plus room for renders.
+5. **Stop the Pod when your work is done.** The template keeps watching for uploads and bills while idle. Use a scheduled stop as a backstop.
+
+## Run a single batch from the command line
 
 1. Create a [Runpod network volume](https://docs.runpod.io/storage/network-volumes). Put your shots in `input/` at the volume root. Optionally copy [corridorkey.toml](volume/corridorkey.toml) beside it.
 2. Download this repository or clone it. Run the following from its root with Python 3.11 or newer, replacing `VOLUME_ID` with your volume ID.
@@ -18,7 +26,7 @@ This takes one snapshot of finished uploads, processes the batch and requests th
 
 ## Watch a folder
 
-Use `watch` in place of `batch` to pick up new files and settings changes. In the Runpod console, create a private GPU Pod template using the following values.
+Use `watch` in place of `batch` to pick up new files and settings changes. These are the public template's runtime settings.
 
 | Setting | Value |
 | --- | --- |
@@ -30,7 +38,7 @@ Use `watch` in place of `batch` to pick up new files and settings changes. In th
 | GPU | One Ampere or newer NVIDIA device with a CUDA 12.8 compatible host |
 | Network volume | Attach at deployment and mount at `/workspace` |
 
-The [template API](https://docs.runpod.io/api-reference-v2/templates/create-a-template) stores container settings. The [Pod API](https://docs.runpod.io/api-reference-v2/pods/create-a-pod) attaches the volume and sets lifecycle controls. Run `python tools/runpod.py template` to preview the private template and add `--apply` with a `templates:write` key to save it.
+The [template API](https://docs.runpod.io/api-reference-v2/templates/create-a-template) stores container settings. The [Pod API](https://docs.runpod.io/api-reference-v2/pods/create-a-pod) attaches the volume and sets lifecycle controls. Run `python tools/runpod.py publish` to preview the public definition or `python tools/runpod.py template` for a private copy. The [publisher guide](runpod/PUBLISH.md) includes console instructions, a ready-to-paste description and a deployment link example.
 
 **Watch mode keeps billing while idle.** Stop the Pod when finished or set a stop time. For a console batch, set `CK_WORKER_MODE=once` and set the [restart policy](https://docs.runpod.io/pods/pod-lifecycle) to **Never**. The deployment helper sets that policy for you.
 

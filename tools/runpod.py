@@ -16,7 +16,8 @@ def payload(args):
         template["cmd"][3] = "/workspace/corridorkey.pyz"
     if args.image:
         template["image"] = args.image
-    if args.action == "template":
+    if args.action in ("template", "publish"):
+        template["public"] = args.action == "publish"
         return "templates", template
     if not args.volume:
         raise ValueError("Provide --volume with the existing network volume ID")
@@ -38,7 +39,8 @@ def payload(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("action", choices=["template", "batch", "watch"])
+    ap.add_argument("action", choices=["publish", "template", "batch", "watch"],
+                    help="publish creates a public template, template creates a private one")
     images = ap.add_mutually_exclusive_group()
     images.add_argument("--image", help="Custom worker tag or digest")
     images.add_argument("--stock", action="store_true", help="Use a stock image and /workspace/corridorkey.pyz")
@@ -47,8 +49,10 @@ def main():
     ap.add_argument("--hours", type=float, help="Also ask Runpod to stop the Pod after this many hours")
     ap.add_argument("--apply", action="store_true", help="Submit request. Starting a Pod incurs charges.")
     args = ap.parse_args()
-    if args.action == "template" and (args.hours is not None or args.volume):
+    if args.action in ("template", "publish") and (args.hours is not None or args.volume):
         ap.error("Attach a volume and set lifecycle limits when deploying a Pod")
+    if args.action == "publish" and args.stock:
+        ap.error("The public template uses the packaged worker. Omit --stock.")
     try:
         endpoint, body = payload(args)
     except ValueError as exc:
@@ -71,6 +75,11 @@ def main():
     except (OSError, ValueError) as exc:
         raise SystemExit(f"Request outcome unknown. Check your console before retrying. {exc}")
     print(f"Created {endpoint[:-1]} {result.get('id', '')}. Check the Runpod console.")
+    if args.action == "publish" and result.get("public") is True and result.get("id"):
+        url = "https://console.runpod.io/deploy?template=" + result["id"]
+        print("Open and verify the public deployment link before sharing:")
+        print(url)
+        print(f"[Deploy on Runpod]({url})")
 
 
 if __name__ == "__main__":

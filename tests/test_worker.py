@@ -164,6 +164,18 @@ class Tests(unittest.TestCase):
             self.assertEqual(self.worker.scan(cfg), 0)
         self.assertEqual(self.engine.calls, ["t.mov"])
 
+    def test_public_template(self):
+        tool = [sys.executable, str(BASE / "tools/runpod.py")]
+        public = json.loads(subprocess.check_output(tool + ["publish"]))
+        self.assertEqual(public, json.loads((BASE / "runpod-template.json").read_text()))
+        self.assertTrue(public["public"])
+        self.assertFalse(public["serverless"])
+        self.assertFalse(public["ports"])
+        self.assertNotIn("mounts", public)
+        self.assertNotIn("registry", public)
+        self.assertFalse(json.loads(subprocess.check_output(tool + ["template"]))["public"])
+        self.assertEqual(public["env"]["CK_ROOT"], "/workspace")
+
     def test_runpod_request(self):
         raw = subprocess.check_output([sys.executable, str(BASE / "tools/runpod.py"), "batch",
                                        "--volume", "test-volume", "--hours", "2"])
