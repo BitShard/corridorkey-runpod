@@ -4,11 +4,11 @@ The [public JSON definition](../runpod-template.json) is a complete Runpod REST 
 
 ## Console fields
 
-Go to [Runpod templates](https://console.runpod.io/user/templates), choose **New Template**, and use these values. If your account offers a description or README field, paste the contents of [LISTING.md](LISTING.md).
+Go to [Runpod templates](https://console.runpod.io/user/templates), choose **New template**, and use these values. Open the **GPU compatibility** tab to set the hardware preferences. Then open **README** and replace the sample Markdown with the contents of [LISTING.md](LISTING.md). Review the preview before choosing **Create**. Runpod may require a funded account to create a template.
 
 | Field | Value |
 | --- | --- |
-| Template name | CorridorKey 2.0 \| Batch Green Screen Keying |
+| Template name | CorridorKey 2.0 - Batch Green Screen Keying |
 | Type | Pod |
 | Compute | NVIDIA GPU |
 | Visibility | Public |
@@ -20,7 +20,11 @@ Go to [Runpod templates](https://console.runpod.io/user/templates), choose **New
 | Container start command | Leave blank. The image starts the worker automatically. |
 | HTTP ports and TCP ports | Leave both empty |
 | SSH and Jupyter | Off |
-| CUDA | Recommend 12.8 or newer in the deployment instructions |
+| Recommended GPUs | RTX 4090, RTX 5090, A40 |
+| Incompatible GPUs | V100 SXM2 and any other pre-Ampere GPUs |
+| Allowed CUDA versions | 12.8, 12.9, 13.0, 13.1, 13.2, 13.3, 13.4 |
+| Minimum VRAM | 4 GB. Prefer 24 GB or more for substantial footage. |
+| Minimum system RAM | 16 GB |
 | Category or tags, if available | Video, VFX, matting, green screen, blue screen |
 | Source | https://github.com/BitShard/corridorkey-runpod |
 
@@ -40,6 +44,18 @@ The exact start command, if the form requires one, is `python -I -u /opt/ckpod/v
 
 Keep the remaining controls in [corridorkey.toml](../volume/corridorkey.toml). The defaults support automatic keying without a settings file. The public listing must explain that the Pod stays running in watch mode. A one-batch deployment needs a matching Never restart policy. Runpod sets that policy on each Pod, separately from the public template.
 
+For the console's **Raw editor**, paste this block and click **Update Variables**.
+
+```dotenv
+CK_ROOT=/workspace
+CK_WORKER_MODE=watch
+CK_WORKER_INPUT_DIR=input
+CK_WORKER_OUTPUT_DIR=output
+CK_HINTS_MISSING=native
+CK_KEY_OUTPUTS=alpha,fg
+CK_KEY_OUTPUT_FORMAT=video
+```
+
 ## API route
 
 Run from the repository root with Python 3.11 or newer. Preview first.
@@ -54,7 +70,7 @@ Set `RUNPOD_API_KEY` in your local shell using a key with `templates:write`. Kee
 python tools/runpod.py publish --apply
 ```
 
-The helper submits `POST https://api.runpod.io/v2/templates` with `public=true` and `serverless=false`. The API accepts the runtime fields only. Add any optional listing copy in the console. For a private test copy use `python tools/runpod.py template --apply`. If an API request times out, check the Templates page before retrying to avoid a duplicate.
+The helper submits `POST https://api.runpod.io/v2/templates` with `public=true` and `serverless=false`. The API accepts runtime fields and a CUDA allowlist. Use the console to add the README, GPU recommendations, exclusions and memory preferences. For a private test copy use `python tools/runpod.py template --apply`. If an API request times out, check the Templates page before retrying to avoid a duplicate.
 
 ## Share and verify
 

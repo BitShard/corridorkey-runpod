@@ -175,6 +175,7 @@ class Tests(unittest.TestCase):
         self.assertNotIn("registry", public)
         self.assertFalse(json.loads(subprocess.check_output(tool + ["template"]))["public"])
         self.assertEqual(public["env"]["CK_ROOT"], "/workspace")
+        self.assertIn("12.8", public["allowedCudaVersions"])
 
     def test_runpod_request(self):
         raw = subprocess.check_output([sys.executable, str(BASE / "tools/runpod.py"), "batch",
@@ -185,4 +186,6 @@ class Tests(unittest.TestCase):
         self.assertIn("--once", payload["cmd"])
         self.assertNotIn("RUNPOD_API_KEY", payload["env"])
         self.assertNotIn("category", payload)
+        self.assertNotIn("allowedCudaVersions", payload)
+        self.assertEqual(payload["gpu"]["minCudaVersion"], "12.8")
         self.assertIn("stopAt", payload)

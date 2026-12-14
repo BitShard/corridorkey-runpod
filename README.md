@@ -7,7 +7,7 @@ Run a whole folder of green-screen or blue-screen shots on a single NVIDIA GPU. 
 ## Deploy from a public Runpod template
 
 1. Put a clip such as `input/reel-01/host.mov` on your [network volume](https://docs.runpod.io/storage/network-volumes). A settings file and guidance matte are optional.
-2. Open the shared **CorridorKey 2.0 | Batch Green Screen Keying** template when available, or [create a copy in the Runpod console](runpod/PUBLISH.md). Check the image tag against the table below.
+2. Open the shared **CorridorKey 2.0 - Batch Green Screen Keying** template when available, or [create a copy in the Runpod console](runpod/PUBLISH.md). Check the image tag against the table below.
 3. Attach your network volume at `/workspace` and choose one compatible NVIDIA GPU. Review the hourly price before deploying. There is no web UI, notebook or API key to configure.
 4. Follow the container log and open `output/status.json` on the volume. Allow about 6 GB for the model cache on first use, plus room for renders.
 5. **Stop the Pod when your work is done.** The template keeps watching for uploads and bills while idle. Use a scheduled stop as a backstop.

@@ -1,6 +1,7 @@
 {
-  "name": "CorridorKey 2.0 | Batch Green Screen Keying",
+  "name": "CorridorKey 2.0 - Batch Green Screen Keying",
   "category": "NVIDIA",
+  "allowedCudaVersions": ["12.8", "12.9", "13.0", "13.1", "13.2", "13.3", "13.4"],
   "image": "ggkieran/corridorkey-runpod:1.0.0",
   "cmd": [
     "python",

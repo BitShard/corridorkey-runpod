@@ -21,7 +21,8 @@ def payload(args):
         return "templates", template
     if not args.volume:
         raise ValueError("Provide --volume with the existing network volume ID")
-    pod = {k: v for k, v in template.items() if k not in ("category", "serverless", "public")}
+    pod = {k: v for k, v in template.items()
+           if k not in ("category", "serverless", "public", "allowedCudaVersions")}
     pod.update(name="corridorkey-" + args.action, cloud="SECURE",
                gpu=dict(id=args.gpu, count=1, minCudaVersion="12.8"),
                mounts=dict(network=[dict(volumeId=args.volume, path="/workspace")]),
