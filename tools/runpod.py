@@ -77,10 +77,10 @@ def main():
         raise SystemExit(f"Request outcome unknown. Check your console before retrying. {exc}")
     print(f"Created {endpoint[:-1]} {result.get('id', '')}. Check the Runpod console.")
     if args.action == "publish" and result.get("public") is True and result.get("id"):
-        url = "https://console.runpod.io/deploy?template=" + result["id"]
-        print("Open and verify the public deployment link before sharing:")
-        print(url)
-        print(f"[Deploy on Runpod]({url})")
+        url = "https://console.runpod.io/deploy?template=" + result["id"] + "&type=gpu"
+        print("Open and verify both public links before sharing.")
+        print("https://console.runpod.io/hub/template/" + result["id"])
+        print(f"[![Deploy on Runpod](runpod/deploy.svg)]({url})")
 
 
 if __name__ == "__main__":

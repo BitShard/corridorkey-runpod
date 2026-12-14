@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="211" height="42" viewBox="0 0 211 42" role="img" aria-labelledby="title">
+  <title id="title">Deploy on Runpod</title>
+  <rect width="211" height="42" rx="9" fill="#5231ce"/>
+  <rect x=".5" y=".5" width="210" height="41" rx="8.5" fill="none" stroke="#9779ff" stroke-opacity=".6"/>
+  <path d="M17 13.5v15L29 21Z" fill="white"/>
+  <text x="41" y="26.25" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#fff">Deploy on Runpod</text>
+  <path d="M182 26l10-10m-9 0h9v9" stroke="#dacfff" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

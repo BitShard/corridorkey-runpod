@@ -1,13 +1,15 @@
 # CorridorKey 2.0 for Runpod
 
+[![Deploy on Runpod](runpod/deploy.svg)](https://console.runpod.io/deploy?template=yc7fdfvc6u&type=gpu)
+
 Run a whole folder of green-screen or blue-screen shots on a single NVIDIA GPU. The worker finds clips and frame sequences recursively, selects available mattes, and writes versioned results back to your network volume. It keeps the model loaded between shots.
 
-[Settings file](volume/corridorkey.toml) · [Public template](runpod-template.json) · [Operations guide](GUIDE.md) · [Publish a template](runpod/PUBLISH.md) · [License](LICENSE)
+[Runpod listing](https://console.runpod.io/hub/template/yc7fdfvc6u) · [Settings file](volume/corridorkey.toml) · [Operations guide](GUIDE.md) · [Publish a fork](runpod/PUBLISH.md) · [License](LICENSE)
 
 ## Deploy from a public Runpod template
 
 1. Put a clip such as `input/reel-01/host.mov` on your [network volume](https://docs.runpod.io/storage/network-volumes). A settings file and guidance matte are optional.
-2. Open the shared **CorridorKey 2.0 - Batch Green Screen Keying** template when available, or [create a copy in the Runpod console](runpod/PUBLISH.md). Check the image tag against the table below.
+2. Click [Deploy on Runpod](https://console.runpod.io/deploy?template=yc7fdfvc6u&type=gpu). This opens the configuration page with **CorridorKey 2.0 - Batch Green Screen Keying** selected. Opening the link does not start a Pod.
 3. Attach your network volume at `/workspace` and choose one compatible NVIDIA GPU. Review the hourly price before deploying. There is no web UI, notebook or API key to configure.
 4. Follow the container log and open `output/status.json` on the volume. Allow about 6 GB for the model cache on first use, plus room for renders.
 5. **Stop the Pod when your work is done.** The template keeps watching for uploads and bills while idle. Use a scheduled stop as a backstop.

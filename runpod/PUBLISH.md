@@ -1,5 +1,7 @@
 # Publish a public Runpod Pod template
 
+The original [Runpod listing](https://console.runpod.io/hub/template/yc7fdfvc6u) is already public. To run it, open [Configure Pod](https://console.runpod.io/deploy?template=yc7fdfvc6u&type=gpu). Follow the steps below only to publish your own version. Replace the original image name, repository links and template ID in your fork.
+
 The [public JSON definition](../runpod-template.json) is a complete Runpod REST v2 template request. Use the console or the API once. Creating a template does not start a GPU Pod. Never include a personal network volume, registry login, access token, API key or customer file in the listing.
 
 ## Console fields
@@ -74,10 +76,11 @@ The helper submits `POST https://api.runpod.io/v2/templates` with `public=true` 
 
 ## Share and verify
 
-Use the link from Runpod's Share control when available. The helper also prints a candidate link from the returned template ID. Confirm it opens the deployment form with the correct image and settings before sharing it.
+Use **More options → Copy share link** to get your listing. Its **Configure Pod** button leads to the deployment form. The helper also prints candidate links from the returned template ID. Confirm that the links open the right listing and configuration before sharing.
 
 ```md
-[Deploy on Runpod](https://console.runpod.io/deploy?template=TEMPLATE_ID)
+[![Deploy on Runpod](runpod/deploy.svg)](https://console.runpod.io/deploy?template=TEMPLATE_ID&type=gpu)
+[Runpod listing](https://console.runpod.io/hub/template/TEMPLATE_ID)
 ```
 
 Users choose their own **network volume, location, GPU and billing options**. A shared template cannot include a network volume ID. Opening the link should leave the final paid deployment decision to the user. After publishing, verify the template from a different session, then test with a short clip and check the resulting files before a large production batch.
