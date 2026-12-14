@@ -1,0 +1,63 @@
+# CorridorKey 2.0   /   Network volume settings
+# Upload as /workspace/corridorkey.toml. Uncomment a setting to override the
+# template. Use [key], [hints] or [video] in input subfolders for local changes.
+# Watch mode reloads settings on the next scan. Changes create new output versions.
+
+[worker]
+# mode = "watch"             # watch or once. The batch helper explicitly runs once.
+# poll_seconds = 15
+# settle_seconds = 30        # watch waits for an unchanged source and hint
+# require_ready = false      # use true for interrupted or very slow uploads
+# input_dir = "input"
+# hints_dir = "hints"
+# output_dir = "output"
+# cache_dir = ".corridorkey"
+# revision = ""              # change to force a fresh render of every job
+
+[hints]
+# enabled = true             # false ignores supplied hints
+# missing = "native"         # native, generate_first, generate_full or require
+# generated_quality = 0.75
+# keep_generated = true      # retain an extra matte made by generate_* modes
+
+[key]
+# outputs = ["alpha", "fg"]  # add "checker" for review, "cutout" for RGBA
+# output_format = "video"    # video or exr
+# exr_dtype = "half"         # half or float
+# despill_strength = 0.5     # 0–1, affects checker and cutout
+# cutout_linear = false      # applies to ProRes, EXR is always linear
+# hint_quality = 0.95        # trust in a supplied matte, 0–1
+# carry_hint = true          # false uses full hints directly on overlaps
+# carry_hint_quality = 0.95
+
+# Input and color
+# frame_dir_fps = 24.0
+# frame_dir_linear = false   # set true for scene-linear EXR input folders
+# model_scale = 1.0
+# linear_brightness = 1.0
+# linear_contrast = 1.0
+# linear_contrast_pivot = 0.18
+
+# Temporal processing and GPU memory
+# hann_chunk = 0             # 0 lets CorridorKey choose per clip
+# hann_stride = 0            # 0 means half the manual chunk
+# low_vram = false           # pair true with an explicit chunk such as 8
+# stage2_batch = 1
+# low_vram_foundation_chunk = 4
+# low_vram_mlp_chunk_tokens = 65536
+# low_vram_enc_frame_chunk = 1
+# low_vram_swin_window_batch = 16
+# low_vram_full_attn_query_chunk_tokens = 2048
+
+# Test a short segment before a long render
+# num_frames = -1            # -1 for all, or a positive frame count
+# start_mode = "begin"       # begin, middle or random_middle for unhinted video
+# seed = 0
+
+[video]
+# codec = "libx264"          # or libx265. Cutout always uses ProRes 4444.
+# crf = 12
+# preset = "medium"
+# pix_fmt = "yuv444p10le"    # use yuv420p for broad playback compatibility
+# bitrate = ""               # e.g. "8M" overrides CRF
+# threads = 2

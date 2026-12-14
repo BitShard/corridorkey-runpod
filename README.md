@@ -1,0 +1,88 @@
+# CorridorKey 2.0 for Runpod
+
+Run a whole folder of green-screen or blue-screen shots on a single NVIDIA GPU. The worker finds clips and frame sequences recursively, selects available mattes, and writes versioned results back to your network volume. It keeps the model loaded between shots.
+
+[Settings file](volume/corridorkey.toml) · [Pod template](runpod-template.json) · [Upstream model](https://github.com/nikopueringer/CorridorKey2.0) · [License](LICENSE)
+
+## Start a batch
+
+1. Create a [Runpod network volume](https://docs.runpod.io/storage/network-volumes). Put your shots in `input/` at the volume root. Optionally copy [corridorkey.toml](volume/corridorkey.toml) beside it.
+2. Download this repository or clone it. Run the following from its root with Python 3.11 or newer, replacing `VOLUME_ID` with your volume ID.
+3. Review the printed request. To start a **billable GPU Pod**, set `RUNPOD_API_KEY` locally with the `pods:write` scope and add `--apply` to the command. The key stays on your computer.
+
+```sh
+python tools/runpod.py batch --volume VOLUME_ID --gpu "NVIDIA GeForce RTX 4090" --hours 4
+```
+
+This takes one snapshot of finished uploads, processes the batch and requests that Runpod **stop the Pod when the worker exits**, even on failure. The optional four-hour time limit can interrupt a long render. Adjust it to your footage. Check the Pod status in Runpod after completion. Network storage remains billable.
+
+## Watch a folder
+
+Use `watch` in place of `batch` to pick up new files and settings changes. In the Runpod console, create a private GPU Pod template using the following values.
+
+| Setting | Value |
+| --- | --- |
+| Docker Hub image | `ggkieran/corridorkey-runpod:1.0.0` |
+| GHCR image | `ghcr.io/bitshard/corridorkey-runpod:1.0.0` |
+| Container disk | 80 GB to start, more for long shots |
+| Container start command | Leave blank to use the image default |
+| Ports, SSH, Jupyter | None required |
+| GPU | One Ampere or newer NVIDIA device with a CUDA 12.8 compatible host |
+| Network volume | Attach at deployment and mount at `/workspace` |
+
+The [template API](https://docs.runpod.io/api-reference-v2/templates/create-a-template) stores container settings. The [Pod API](https://docs.runpod.io/api-reference-v2/pods/create-a-pod) attaches the volume and sets lifecycle controls. Run `python tools/runpod.py template` to preview the private template and add `--apply` with a `templates:write` key to save it.
+
+**Watch mode keeps billing while idle.** Stop the Pod when finished or set a stop time. For a console batch, set `CK_WORKER_MODE=once` and set the [restart policy](https://docs.runpod.io/pods/pod-lifecycle) to **Never**. The deployment helper sets that policy for you.
+
+## Organize footage
+
+```text
+/workspace/
+├── corridorkey.toml
+├── input/
+│   ├── reel-01/
+│   │   ├── host.mov
+│   │   ├── host_AlphaHint.mp4
+│   │   ├── walk.mp4
+│   │   ├── walkFrameHint.png
+│   │   └── wide.mov
+│   └── reel-02/
+│       ├── corridorkey.toml
+│       ├── Input/
+│       │   ├── plate.0001.exr
+│       │   └── plate.0002.exr
+│       └── AlphaHint/
+│           ├── matte.0001.png
+│           └── matte.0002.png
+├── hints/                 optional mirrored matte tree
+├── output/                created by the worker
+└── .corridorkey/          reusable source and model cache
+```
+
+Here `host` uses a video matte, `walk` uses a first-frame matte, `wide` keys automatically, and `reel-02` uses aligned frame sequences. A white matte selects foreground. Use constant-rate video and grayscale full mattes at the source frame rate. A first-frame image may also carry the matte in its alpha channel.
+
+One folder of EXR, PNG, JPG or JPEG images represents one sequence, in filename order. Zero-pad frame numbers. Keep unrelated stills in separate folders. Video formats include MOV, MP4, MKV, MXF, WebM and AVI when the bundled OpenCV decoder supports the codec. Output contains no audio.
+
+## Configure a shot
+
+The [annotated TOML file](volume/corridorkey.toml) lists every setting. Uncomment only the values you want to change. A local `corridorkey.toml` inside an input folder applies to all its descendants. Options are merged individually, with the nearest folder taking priority over the volume file, then environment variables, then built-in defaults. Only the root file can set `[worker]`.
+
+For scene-linear plates, save the following in `input/reel-02/corridorkey.toml`.
+
+```toml
+[key]
+outputs = ["alpha", "cutout"]
+output_format = "exr"
+frame_dir_linear = true
+frame_dir_fps = 24.0
+exr_dtype = "half"
+despill_strength = 0.65
+```
+
+The default outputs are an alpha matte and foreground RGB in separate MP4s. Choose `cutout` for ProRes 4444 with alpha or straight RGBA EXRs. Add `checker` for a despilled review composite. For correct HDR output use linear EXR inputs, `frame_dir_linear = true` and `output_format = "exr"`. Convert camera log or managed color sources upstream.
+
+## License and credits
+
+Independent automation for [CorridorKey 2.0](https://github.com/nikopueringer/CorridorKey2.0) by Corridor Digital, Zachary Harris and Niko Pueringer. This project uses the [Corridor Key Licence 2.0](LICENSE). The worker downloads the original engine and [weights](https://huggingface.co/nikopueringer/CorridorKey2.0) at runtime. Neither is bundled in this repository or image.
+
+Read the license before use, including restrictions on resale, paid inference services, commercial integration, public derivatives and large organizations. The [third-party notices](https://github.com/nikopueringer/CorridorKey2.0/blob/485f5e9ab759ead6138cc990776184b59d6ea971/THIRD_PARTY_NOTICES.md) describe NVIDIA C-RADIO, Microsoft MoGe and Google DeepMind RVM and their respective terms.

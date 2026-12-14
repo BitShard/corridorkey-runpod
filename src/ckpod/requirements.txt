@@ -1,0 +1,15 @@
+# CUDA torch + torchvision come from the base image.
+torch==2.9.1
+torchvision==0.24.1
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+transformers==4.57.6
+timm==1.0.24
+safetensors==0.7.0
+huggingface-hub==0.36.2
+einops==0.8.2
+scipy==1.16.3
+pillow==12.2.0
+tqdm==4.67.3
+imageio-ffmpeg==0.6.0
+utils3d @ https://codeload.github.com/EasternJournalist/utils3d/zip/83bfa5bda008803f6521ce9547f94023b8afeddd#sha256=3f1a72f3efc90a86dbeb26e85e85b661b3b9a196af3480e10ccd9d98b6bf1afc

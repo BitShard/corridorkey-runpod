@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+*.log
+*.zip
+*.pyz
+volume/*
+!volume/corridorkey.toml
+!volume/input/
+volume/input/*
+!volume/input/.gitkeep
+.corridorkey/
+input/
+output/
+hints/
+!volume/input/

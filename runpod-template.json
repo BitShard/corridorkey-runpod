@@ -1,0 +1,23 @@
+{
+  "name": "CorridorKey 2.0 | Volume worker",
+  "category": "NVIDIA",
+  "image": "ggkieran/corridorkey-runpod:1.0.0",
+  "cmd": [
+    "python",
+    "-I",
+    "-u",
+    "/opt/ckpod/volume/corridorkey.pyz",
+    "run"
+  ],
+  "disk": 80,
+  "ports": [],
+  "env": {
+    "CK_WORKER_MODE": "watch",
+    "CK_KEY_OUTPUTS": "alpha,fg",
+    "CK_HINTS_MISSING": "native"
+  },
+  "startSsh": false,
+  "startJupyter": false,
+  "serverless": false,
+  "public": false
+}
